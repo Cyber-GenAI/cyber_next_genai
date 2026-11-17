@@ -1,0 +1,200 @@
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "cyber-attack-chain"
+version = "0.1.0"
+description = "Reconstruct attack chains from Elastic Security alerts and store them in Elasticsearch and Neo4j, ready for graph analysis and graph neural networks."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+
+keywords = [
+    "security",
+    "elastic",
+    "neo4j",
+    "mitre-attack",
+    "sepses",
+    "attack-chain",
+    "graph",
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+
+# ---------------------------------------------------------
+# Core runtime dependencies
+# ---------------------------------------------------------
+
+dependencies = [
+    "elasticsearch[async]==8.17.1",
+    "neo4j>=6.1.0,<7",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "typer>=0.18.0",
+    "rich>=13.9.0",
+]
+
+
+# ---------------------------------------------------------
+# Application entry point
+# ---------------------------------------------------------
+
+[project.scripts]
+attack-chain = "cyber_attack_chain.cli:app"
+
+
+# ---------------------------------------------------------
+# Poetry package sources
+# ---------------------------------------------------------
+
+[[tool.poetry.source]]
+name = "cyber-mirror"
+url = "https://archive.ito.gov.ir/mirror2/python/simple/"
+priority = "primary"
+
+
+# ---------------------------------------------------------
+# Development dependencies
+# Install with: poetry install --with dev
+# ---------------------------------------------------------
+
+[tool.poetry.group.dev]
+optional = true
+
+[tool.poetry.group.dev.dependencies]
+black = ">=24.8.0"
+isort = ">=5.13.2"
+mypy = ">=1.11.0"
+pytest = ">=8.3.0"
+ruff = ">=0.6.0"
+
+
+# ---------------------------------------------------------
+# Machine Learning dependencies
+# Optional: do not install before GPU compatibility check
+# Install later with: poetry install --with dev,ml
+# ---------------------------------------------------------
+
+[tool.poetry.group.ml]
+optional = true
+
+[tool.poetry.group.ml.dependencies]
+numpy = ">=1.26.0"
+pandas = ">=2.2.0"
+matplotlib = ">=3.9.0"
+seaborn = ">=0.13.0"
+scikit-learn = ">=1.5.0"
+networkx = ">=3.3.0"
+transformers = ">=4.44.0"
+optuna = ">=4.0.0"
+ipython = ">=8.18.0"
+tqdm = ">=4.66.0"
+
+# GPU / Deep Learning packages
+# Versions and wheel compatibility must be checked before installation.
+torch = ">=2.2"
+torch-geometric = ">=2.5"
+dgl = ">=2.1.0"
+torch-scatter = "*"
+torch-sparse = ">=0.6.18"
+torch-cluster = ">=1.6.3"
+
+
+# ---------------------------------------------------------
+# Setuptools package discovery
+# ---------------------------------------------------------
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+include = [
+    "cyber_attack_chain*",
+    "ai*",
+    "ml*",
+    "interfaces*",
+    "platform*",
+    "graph*",
+]
+
+exclude = [
+    "cyber_attack_chain.tests*",
+]
+
+
+# ---------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = [
+    "src/cyber_attack_chain/tests",
+]
+
+
+# ---------------------------------------------------------
+# Ruff
+# ---------------------------------------------------------
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+    "PLE",
+]
+
+
+# ---------------------------------------------------------
+# Black
+# ---------------------------------------------------------
+
+[tool.black]
+line-length = 140
+target-version = ["py310"]
+
+
+# ---------------------------------------------------------
+# isort
+# ---------------------------------------------------------
+
+[tool.isort]
+profile = "black"
+line_length = 140
+known_first_party = [
+    "cyber_attack_chain",
+]
+
+
+# ---------------------------------------------------------
+# mypy
+# ---------------------------------------------------------
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+exclude = [
+    "/tests/",
+]

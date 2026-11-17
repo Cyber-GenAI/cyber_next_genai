@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install only what the domain MCP needs; extend as server.py grows
+RUN pip install --no-cache-dir \
+    "mcp>=1.0.0" \
+    "fastmcp>=2.0.0" \
+    "neo4j>=5.26.0" \
+    "httpx" \
+    "pydantic>=2"
+
+COPY src/interfaces/mcp /app/src/interfaces/mcp
+COPY src/__init__.py /app/src/__init__.py
+COPY src/interfaces/__init__.py /app/src/interfaces/__init__.py
+
+ENV PYTHONPATH=/app/src
+ENV MCP_HOST=0.0.0.0
+ENV MCP_PORT=8001
+
+EXPOSE 8001
+
+# Prefer module entry if __main__.py exists; else server.py
+CMD ["python", "-m", "interfaces.mcp"]
