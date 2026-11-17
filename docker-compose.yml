@@ -2,10 +2,10 @@ name: cyber-next-genai
 
 services:
   # ---------------------------------------------------------------------------
-  # CORE — Neo4j (unchanged from your config)
+  # CORE — Neo4j
   # ---------------------------------------------------------------------------
   neo4j:
-    image: neo4j:2026.09.0
+    image: registry.docker.ir/neo4j:5.26.0
     container_name: neo4j
     restart: unless-stopped
     healthcheck:
@@ -40,7 +40,7 @@ services:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # MCP #1 — Neo4j Cypher tools (NOT the domain MCP)
+  # MCP #1 — Neo4j Cypher tools (local build)
   # ---------------------------------------------------------------------------
   mcp_cypher:
     build:
@@ -70,12 +70,12 @@ services:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # MCP #2 — domain MCP server (project tools/resources/prompts)
+  # MCP #2 — domain MCP server (local build)
   # ---------------------------------------------------------------------------
   mcp:
     build:
       context: .
-      dockerfile: ./src/interfaces/mcp/Dockerfile
+      dockerfile: ./src/interfaces/mcp/Dockerfile.mcpserver
     image: cyber-mcp:local
     container_name: mcp
     restart: unless-stopped
@@ -106,7 +106,7 @@ services:
   # Redis
   # ---------------------------------------------------------------------------
   redis:
-    image: docker.arvancloud.ir/redis:7-alpine
+    image: registry.docker.ir/redis:7-alpine
     container_name: redis
     restart: unless-stopped
     command:
@@ -124,14 +124,12 @@ services:
       retries: 5
     networks:
       - cyber-next-genai-network
-    # no public port — only internal
 
   # ---------------------------------------------------------------------------
-  # MinIO (S3) — shared by MLflow, Langfuse, exports
+  # MinIO (S3) — using maintained fork
   # ---------------------------------------------------------------------------
   minio:
-    image: docker.arvancloud.ir/minio:latest
-    #image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    image: registry.docker.ir/pgsty/silo:latest
     container_name: minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -152,8 +150,7 @@ services:
       - cyber-next-genai-network
 
   minio-init:
-    image: minio/mc:latest
-    #image: docker.io/pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    image: docker.mobinhost.com/pgsty/mc:latest
     container_name: minio-init
     depends_on:
       minio:
@@ -178,7 +175,7 @@ services:
   # Qdrant (vector DB)
   # ---------------------------------------------------------------------------
   qdrant:
-    image: docker.arvancloud.ir/qdrant/qdrant:latest
+    image: docker.mobinhost.com/qdrant/qdrant:latest
     container_name: qdrant
     restart: unless-stopped
     volumes:
@@ -190,10 +187,10 @@ services:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # Nginx — ONLY public HTTP :80
+  # Nginx
   # ---------------------------------------------------------------------------
   nginx:
-    image: docker.arvancloud.ir/nginx:1.27-alpine
+    image: registry.docker.ir/nginx:1.27-alpine
     container_name: nginx
     restart: unless-stopped
     ports:
@@ -207,11 +204,11 @@ services:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # AI profile — Ollama (GPU) + Open WebUI
+  # AI profile — Ollama + Open WebUI
   # ---------------------------------------------------------------------------
   ollama:
     profiles: ["genai"]
-    image: docker.arvancloud.ir/ollama/ollama:latest
+    image: registry.docker.ir/ollama/ollama:latest
     container_name: ollama
     restart: unless-stopped
     volumes:
@@ -232,8 +229,7 @@ services:
 
   open-webui:
     profiles: ["genai"]
-    #image: ghcr.io/open-webui/open-webui:main
-    image: docker.arvancloud.ir/backplane/open-webui:latest
+    image: registry.docker.ir/openwebui/open-webui:latest
     container_name: open-webui
     restart: unless-stopped
     depends_on:
@@ -243,18 +239,17 @@ services:
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-change-me-openssl-rand-hex-32}
     volumes:
       - open_webui_data:/app/backend/data
-    # reached via nginx /webui/ — no public bind required
     expose:
       - "8080"
     networks:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # Dashboard profile — NeoDash + Graphlytic LITE
+  # Dashboard profile — NeoDash + Graphlytic
   # ---------------------------------------------------------------------------
   neodash:
     profiles: ["genai"]
-    image: ${NEODASH_IMAGE:-neo4jlabs/neodash:latest}
+    image: docker.mobinhost.com/neo4jlabs/neodash:latest
     container_name: neodash
     restart: unless-stopped
     depends_on:
@@ -267,7 +262,7 @@ services:
 
   graphlytic:
     profiles: ["genai"]
-    image: demtec/graphlytic:latest
+    image: docker.mobinhost.com/demtec/graphlytic:latest
     container_name: graphlytic
     restart: unless-stopped
     depends_on:
@@ -286,11 +281,11 @@ services:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # ML profile — MLflow tracking + Postgres backend + MinIO artifacts
+  # ML profile — MLflow
   # ---------------------------------------------------------------------------
   postgres-mlflow:
     profiles: ["genai"]
-    image: docker.arvancloud.ir/postgres:16-alpine
+    image: registry.docker.ir/postgres:16-alpine
     container_name: postgres-mlflow
     restart: unless-stopped
     environment:
@@ -311,7 +306,7 @@ services:
     profiles: ["genai"]
     build:
       context: ./deploy/mlflow
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.mlflow
     image: cyber-mlflow:local
     container_name: mlflow
     restart: unless-stopped
@@ -341,12 +336,11 @@ services:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # Observability profile — Langfuse v4 (official images)
-  # Shares platform redis + minio; own postgres + clickhouse
+  # Observability profile — Langfuse
   # ---------------------------------------------------------------------------
   postgres-langfuse:
     profiles: ["genai"]
-    image: docker.arvancloud.ir/postgres:17
+    image: registry.docker.ir/postgres:16-alpine
     container_name: postgres-langfuse
     restart: unless-stopped
     environment:
@@ -365,7 +359,7 @@ services:
 
   clickhouse:
     profiles: ["genai"]
-    image: clickhouse/clickhouse-server:26.3
+    image: registry.docker.ir/clickhouse/clickhouse-server:24.8
     container_name: clickhouse
     restart: unless-stopped
     user: "101:101"
@@ -386,7 +380,7 @@ services:
 
   langfuse-worker:
     profiles: ["genai"]
-    image: docker.langfuse.com/langfuse/langfuse-worker:${LANGFUSE_IMAGE_TAG:-4}
+    image: docker.mobinhost.com/langfuse/langfuse-worker:4
     container_name: langfuse-worker
     restart: unless-stopped
     depends_on:
@@ -431,7 +425,7 @@ services:
 
   langfuse-web:
     profiles: ["genai"]
-    image: docker.langfuse.com/langfuse/langfuse:${LANGFUSE_IMAGE_TAG:-4}
+    image: docker.mobinhost.com/langfuse/langfuse:4
     container_name: langfuse-web
     restart: unless-stopped
     depends_on:
@@ -454,12 +448,11 @@ services:
       - cyber-next-genai-network
 
   # ---------------------------------------------------------------------------
-  # SOAR profile — Shuffle + OpenSearch (official pattern)
-  # Requires host prep: vm.max_map_count=262144, chown 1000 for OS data
+  # SOAR profile — Shuffle + OpenSearch
   # ---------------------------------------------------------------------------
   shuffle-opensearch:
     profiles: ["genai"]
-    image: opensearchproject/opensearch:3.2.0
+    image: registry.docker.ir/opensearchproject/opensearch:2.18.0
     container_name: shuffle-opensearch
     hostname: shuffle-opensearch
     restart: unless-stopped
@@ -553,14 +546,12 @@ services:
     networks:
       - cyber-next-genai-network
 
-
-
   # ---------------------------------------------------------------------------
-  # RabbitMQ — message broker (Celery / async jobs)
+  # RabbitMQ
   # ---------------------------------------------------------------------------
   rabbitmq:
     profiles: ["genai"]
-    image: docker.cloudarvan.ir/rabbitmq:3.13-management-alpine
+    image: registry.docker.ir/rabbitmq:3.13-management-alpine
     container_name: rabbitmq
     restart: unless-stopped
     hostname: rabbitmq
@@ -569,14 +560,10 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
       RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST}
       RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE}
-      # مسیر کانفیگ سفارشی داخل کانتینر
       RABBITMQ_CONFIG_FILE: /etc/rabbitmq/rabbitmq
     ports:
-      # AMQP 
       - "${RABBITMQ_AMQP_PORT:-5672}:5672"
-      # Management UI 
       - "${RABBITMQ_MGMT_PORT:-15672}:15672"
-      # Prometheus metrics 
       - "${RABBITMQ_PROM_PORT:-15692}:15692"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
@@ -602,14 +589,12 @@ services:
     networks:
       - cyber-next-genai-network
 
-
   # ---------------------------------------------------------------------------
-  # StreamPipes profile — minimal official-style stack (port not 80; nginx routes)
-  # Full production: prefer official installer, attach to this network
+  # StreamPipes
   # ---------------------------------------------------------------------------
   streampipes-nats:
     profiles: ["genai"]
-    image: nats:2.10
+    image: registry.docker.ir/nats:2.10
     container_name: streampipes-nats
     restart: unless-stopped
     networks:
@@ -617,7 +602,7 @@ services:
 
   streampipes-couchdb:
     profiles: ["genai"]
-    image: couchdb:3.3.1
+    image: registry.docker.ir/couchdb:3.3.1
     container_name: streampipes-couchdb
     restart: unless-stopped
     environment:
@@ -628,12 +613,9 @@ services:
     networks:
       - cyber-next-genai-network
 
-  # UI + backend: pin version from official registry when deploying stream profile
-  # Download full installer if extensions-all-iiot needed:
-  #   https://streampipes.apache.org/download/
   streampipes-backend:
     profiles: ["genai"]
-    image: apachestreampipes/backend:0.98.0
+    image: docker.mobinhost.com/apachestreampipes/backend:0.98.0
     container_name: streampipes-backend
     restart: unless-stopped
     depends_on:
@@ -648,7 +630,7 @@ services:
 
   streampipes-ui:
     profiles: ["genai"]
-    image: apachestreampipes/ui:0.98.0
+    image: docker.mobinhost.com/apachestreampipes/ui:0.98.0
     container_name: streampipes-ui
     restart: unless-stopped
     depends_on:
@@ -661,7 +643,6 @@ services:
 networks:
   cyber-next-genai-network:
     driver: bridge
-
 
 volumes:
   redis_data:

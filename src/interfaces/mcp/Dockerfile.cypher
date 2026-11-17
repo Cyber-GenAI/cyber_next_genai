@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM registry.docker.ir/python:3.13-slim
 
 LABEL io.modelcontextprotocol.server.name="cyber-ai-mcp"
 LABEL version="1.0.0"
