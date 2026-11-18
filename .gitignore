@@ -2,8 +2,7 @@
 # This project
 # ==========================================
 # Local configuration: it holds passwords.  Only the template is committed.
-.env
-.env.*
+
 !.env.example
 
 # Graph samples written by `attack-chain export-graphs`: the node ids can contain host and user names.
