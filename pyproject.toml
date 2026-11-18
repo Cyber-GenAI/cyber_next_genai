@@ -129,7 +129,7 @@ include = [
     "ai*",
     "ml*",
     "interfaces*",
-    "platform*",
+    "platforms*",
     "graph*",
 ]
 

@@ -94,6 +94,7 @@ class Settings(BaseSettings):
     ELASTIC_HOST: str = Field(..., min_length=1)
     # Path under which Elasticsearch is exposed by a reverse proxy; empty for none.
     ELASTIC_PATH_PREFIX: str = "/elastic"
+    #ELASTIC_PATH_PREFIX: str = ""
     ELASTIC_USER: Optional[str] = None
     ELASTIC_PASSWORD: Optional[SecretStr] = None
     ELASTIC_API_KEY: Optional[SecretStr] = None
@@ -124,7 +125,7 @@ class Settings(BaseSettings):
     NEO4J_WRITE_RETRIES: int = Field(5, ge=0, le=20)
 
     # ========== Query parameters ==========
-    TIME_RANGE_GTE: str = "now-24h"
+    TIME_RANGE_GTE: str = "now-1y"
     TIME_RANGE_LTE: str = "now"
     MIN_RISK_SCORE: int = Field(0, ge=0, le=100)
     MAX_CHAINS: int = Field(100, ge=1, le=500)

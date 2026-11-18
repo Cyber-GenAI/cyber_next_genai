@@ -1,88 +1,217 @@
 {
-"version": "0.2.0",
-"configurations": [
-{
-"name": "Python: CLI Process",
-"type": "debugpy",
-"request": "launch",
-"module": "cyber_attack_chain.cli",
-"console": "integratedTerminal",
-"cwd": "${workspaceFolder}",
-"env": {
-"PYTHONPATH": "${workspaceFolder}/src"
-},
-"args": [
-"process",
-"--from",
-"now-1y",
-"--to",
-"now",
-"--min-risk",
-"5",
-"--verbose"
-],
-"justMyCode": true
-},
-{
-"name": "Python: Typer Schema Command",
-"type": "debugpy",
-"request": "launch",
-"module": "cyber_attack_chain.cli",
-"console": "integratedTerminal",
-"cwd": "${workspaceFolder}",
-"env": {
-"PYTHONPATH": "${workspaceFolder}/src"
-},
-"args": [
-"schema",
-"init",
-"--verbose"
-],
-"purpose": [
-"debug-in-terminal"
-],
-"justMyCode": true
-},
-{
-"name": "Train Model",
-"type": "debugpy",
-"request": "launch",
-"program": "${workspaceFolder}/graph-ml/HGTConv/main.py",
-"args": [
-"--mode",
-"train"
-],
-"console": "integratedTerminal",
-"cwd": "${workspaceFolder}/graph-ml/HGTConv",
-"justMyCode": true
-},
-{
-"name": "Evaluate Model",
-"type": "debugpy",
-"request": "launch",
-"program": "${workspaceFolder}/graph-ml/HGTConv/main.py",
-"args": [
-"--mode",
-"eval"
-],
-"console": "integratedTerminal",
-"cwd": "${workspaceFolder}/graph-ml/HGTConv",
-"justMyCode": true
-},
-{
-"name": "Inference",
-"type": "debugpy",
-"request": "launch",
-"program": "${workspaceFolder}/graph-ml/HGTConv/main.py",
-"args": [
-"--mode",
-"infer",
-"--input_seq",
-"T1071.001,T1102,T1132.001"
-],
-"console": "integratedTerminal",
-"cwd": "${workspaceFolder}/graph-ml/HGTConv",
-"justMyCode": true
-}
-]
+  // Place at: /opt/cyber_next_genai/.vscode/launch.json
+  // Groups in the Run & Debug dropdown: 1-CLI, 2-ML, 3-MCP, 9-Utility
+  "version": "0.2.0",
+  "configurations": [
+    // ------------------------------------------------------------------
+    // 1) CLI  (module: cyber_attack_chain.cli, source root: ./src)
+    // ------------------------------------------------------------------
+    {
+      "name": "CLI · Process",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "cyber_attack_chain.cli",
+      "args": [
+        "process",
+        "--from", "${input:timeFrom}",
+        "--to", "${input:timeTo}",
+        "--min-risk", "${input:minRisk}",
+        "--verbose"
+      ],
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src",
+        "PYTHONUNBUFFERED": "1",
+        "NEO4J_URI": "bolt://127.0.0.1:7687"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "1-CLI", "order": 1 }
+    },
+    {
+      "name": "CLI · Schema init",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "cyber_attack_chain.cli",
+      "args": ["schema", "init", "--verbose"],
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src",
+        "PYTHONUNBUFFERED": "1",
+        "NEO4J_URI": "bolt://127.0.0.1:7687"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "1-CLI", "order": 2 }
+    },
+
+    // ------------------------------------------------------------------
+    // 2) ML  (graph-ml/HGTConv/main.py, runs from its own folder)
+    // ------------------------------------------------------------------
+    {
+      "name": "ML · Train",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/graph-ml/HGTConv/main.py",
+      "args": ["--mode", "train"],
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}/graph-ml/HGTConv",
+      "env": { "PYTHONUNBUFFERED": "1" },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "2-ML", "order": 1 }
+    },
+    {
+      "name": "ML · Evaluate",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/graph-ml/HGTConv/main.py",
+      "args": ["--mode", "eval"],
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}/graph-ml/HGTConv",
+      "env": { "PYTHONUNBUFFERED": "1" },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "2-ML", "order": 2 }
+    },
+    {
+      "name": "ML · Inference",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/graph-ml/HGTConv/main.py",
+      "args": ["--mode", "infer", "--input_seq", "${input:inferSequence}"],
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}/graph-ml/HGTConv",
+      "env": { "PYTHONUNBUFFERED": "1" },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "2-ML", "order": 3 }
+    },
+
+    // ------------------------------------------------------------------
+    // 3) MCP servers - local debug copies.
+    //    Ports 18001 / 18000 are used on purpose so they do NOT clash with
+    //    the Docker containers that publish 8001 / 8000.
+    //    Neo4j / MinIO / Ollama are reached through the ports Docker
+    //    publishes on the host (127.0.0.1).
+    // ------------------------------------------------------------------
+    {
+      "name": "MCP · Domain server (debug :18001)",
+      "type": "debugpy",
+      "request": "launch",
+      // The code imports "cyber_next_genai.src.interfaces.mcp.server", so the
+      // PARENT of the project folder (/opt) must be on PYTHONPATH.
+      "module": "cyber_next_genai.src.interfaces.mcp",
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/..:${workspaceFolder}/src",
+        "PYTHONUNBUFFERED": "1",
+        "MCP_HOST": "127.0.0.1",
+        "MCP_PORT": "18001",
+        "MCP_PATH": "/mcp/",
+        "NEO4J_URI": "bolt://127.0.0.1:7687",
+        "NEO4J_USERNAME": "neo4j",
+        "NEO4J_PASSWORD": "${input:neo4jPassword}",
+        "NEO4J_DATABASE": "neo4j",
+        "MINIO_ENDPOINT": "127.0.0.1:9000",
+        "OLLAMA_BASE_URL": "http://127.0.0.1:11434"
+        // Redis is not published to the host. To use it locally, publish
+        // "127.0.0.1:6379:6379" in docker-compose, then add:
+        // "REDIS_URL": "redis://:<password>@127.0.0.1:6379/0"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "3-MCP", "order": 1 }
+    },
+    {
+      "name": "MCP · Cypher server (debug :18000)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "cyber_ai.mcp.server",
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src",
+        "PYTHONUNBUFFERED": "1",
+        "NEO4J_URI": "bolt://127.0.0.1:7687",
+        "NEO4J_USERNAME": "neo4j",
+        "NEO4J_PASSWORD": "${input:neo4jPassword}",
+        "NEO4J_DATABASE": "neo4j",
+        "NEO4J_NAMESPACE": "mcp.cypher",
+        "NEO4J_TRANSPORT": "http",
+        "NEO4J_MCP_SERVER_HOST": "127.0.0.1",
+        "NEO4J_MCP_SERVER_PORT": "18000",
+        "NEO4J_MCP_SERVER_PATH": "/mcp/",
+        "NEO4J_MCP_SERVER_ALLOW_ORIGINS": "*",
+        "NEO4J_MCP_SERVER_ALLOWED_HOSTS": "localhost,127.0.0.1"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "3-MCP", "order": 2 }
+    },
+
+    // ------------------------------------------------------------------
+    // 9) Utility
+    // ------------------------------------------------------------------
+    {
+      "name": "Python: Current File",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "python": "${command:python.interpreterPath}",
+      "cwd": "${fileDirname}",
+      "env": { "PYTHONPATH": "${workspaceFolder}/src" },
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "presentation": { "group": "9-Utility", "order": 1 }
+    }
+  ],
+
+  "compounds": [
+    {
+      "name": "MCP · Both servers",
+      "configurations": [
+        "MCP · Domain server (debug :18001)",
+        "MCP · Cypher server (debug :18000)"
+      ],
+      "stopAll": true,
+      "presentation": { "group": "3-MCP", "order": 3 }
+    }
+  ],
+
+  "inputs": [
+    {
+      "id": "timeFrom",
+      "type": "promptString",
+      "description": "Start of range (e.g. now-1y, now-30d)",
+      "default": "now-1y"
+    },
+    {
+      "id": "timeTo",
+      "type": "promptString",
+      "description": "End of range",
+      "default": "now"
+    },
+    {
+      "id": "minRisk",
+      "type": "promptString",
+      "description": "Minimum risk",
+      "default": "5"
+    },
+    {
+      "id": "inferSequence",
+      "type": "promptString",
+      "description": "Comma-separated technique IDs",
+      "default": "T1071.001,T1102,T1132.001"
+    },
+    {
+      "id": "neo4jPassword",
+      "type": "promptString",
+      "description": "Neo4j password",
+      "password": true
+    }
+  ]
 }
