@@ -105,7 +105,7 @@ class Settings(BaseSettings):
 
     # ========== Elasticsearch: reading alerts ==========
     ELASTIC_INDEX_PATTERN: str = Field(".internal.alerts-security.alerts-default-*", min_length=1)
-    ELASTIC_PAGE_SIZE: int = Field(1000, ge=1, le=10_000)
+    ELASTIC_PAGE_SIZE: int = Field(10000, ge=1, le=10_000)
     ELASTIC_PIT_KEEP_ALIVE: str = "2m"
     CHAIN_MAX_ALERTS_SCANNED: int = Field(50_000, ge=1)
 

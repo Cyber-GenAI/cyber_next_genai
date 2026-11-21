@@ -29,24 +29,29 @@ http {
     ''      $scheme;
   }
 
+  # [ADDED] Docker's embedded DNS. Together with "resolve" below, nginx starts
+  # even when some containers are not running yet (they answer 502 until up)
+  # and picks them up automatically when they start. Needs nginx >= 1.27.3.
+  resolver 127.0.0.11 valid=10s ipv6=off;
+
   # Upstream names must match compose service names
-  upstream mcp_app      { server mcp:8001; }
-  upstream mcp_cypher   { server mcp-cypher:8000; }
-  upstream open_webui   { server open-webui:8080; }
-  upstream graphlytic   { server graphlytic:8080; }
-  upstream langfuse     { server langfuse-web:3000; }
-  upstream mlflow_up    { server mlflow:5000; }
-  upstream shuffle_fe   { server shuffle-frontend:80; }
-  upstream streampipes  { server streampipes-ui:8088; }
+  upstream mcp_app      { zone mcp_app 64k;      server mcp:8001 resolve; }
+  upstream mcp_cypher   { zone mcp_cypher 64k;   server mcp-cypher:8000 resolve; }
+  upstream open_webui   { zone open_webui 64k;   server open-webui:8080 resolve; }
+  upstream graphlytic   { zone graphlytic 64k;   server graphlytic:8080 resolve; }
+  upstream langfuse     { zone langfuse 64k;     server langfuse-web:3000 resolve; }
+  upstream mlflow_up    { zone mlflow_up 64k;    server mlflow:5000 resolve; }
+  upstream shuffle_fe   { zone shuffle_fe 64k;   server shuffle-frontend:80 resolve; }
+  upstream streampipes  { zone streampipes 64k;  server streampipes-ui:8088 resolve; }
 
   # [ADDED] Remaining services that have a Web UI / HTTP API
-  upstream neo4j_http   { server neo4j:7474; }
-  upstream neo4j_bolt   { server neo4j:7687; }
-  upstream neodash      { server neodash:5005; }
-  upstream qdrant_up    { server qdrant:6333; }
-  upstream rabbitmq_ui  { server rabbitmq:15672; }
-  upstream minio_ui     { server minio:9001; }
-  upstream minio_s3     { server minio:9000; }
+  upstream neo4j_http   { zone neo4j_http 64k;   server neo4j:7474 resolve; }
+  upstream neo4j_bolt   { zone neo4j_bolt 64k;   server neo4j:7687 resolve; }
+  upstream neodash      { zone neodash 64k;      server neodash:5005 resolve; }
+  upstream qdrant_up    { zone qdrant_up 64k;    server qdrant:6333 resolve; }
+  upstream rabbitmq_ui  { zone rabbitmq_ui 64k;  server rabbitmq:15672 resolve; }
+  upstream minio_ui     { zone minio_ui 64k;     server minio:9001 resolve; }
+  upstream minio_s3     { zone minio_s3 64k;     server minio:9000 resolve; }
 
   # ===========================================================================
   # ORIGINAL SERVER (unchanged) - path based routing, also default for
