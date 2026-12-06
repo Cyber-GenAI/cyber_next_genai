@@ -1,0 +1,37 @@
+# NeMo Guardrails server (multi-config: ./configs/<id>)
+# Standalone (repo root): scripts/svc.sh nemo-guardrails
+# Needs running: presidio-analyzer, presidio-anonymizer, bifrost
+
+name: cyber-next-genai
+
+services:
+  nemo-guardrails:
+    profiles: ["genai"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PY_IMAGE: ${PY_IMAGE:-registry.docker.ir/python:3.12-slim}
+        NEMO_VERSION: ${NEMO_VERSION:-0.25.0}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: cyber-nemo-guardrails:local
+    container_name: nemo-guardrails
+    restart: unless-stopped
+    environment:
+      NEMO_DEFAULT_CONFIG: ${NEMO_DEFAULT_CONFIG:-ollama}
+      # langchain-openai reads this; Bifrost ignores it unless enforce_auth_on_inference is on
+      OPENAI_API_KEY: ${BIFROST_VIRTUAL_KEY:-sk-no-auth}
+      PRESIDIO_ANALYZER_URL: http://presidio-analyzer:3000
+      PRESIDIO_ANONYMIZER_URL: http://presidio-anonymizer:3000
+      PRESIDIO_FAIL_CLOSED: ${PRESIDIO_FAIL_CLOSED:-true}
+    volumes:
+      - ../../configs:/app/configs:ro
+    expose:
+      - "8000"
+    networks:
+      - cyber-next-genai-network
+
+networks:
+  cyber-next-genai-network:
+    external: true
+    name: cyber-next-genai-network

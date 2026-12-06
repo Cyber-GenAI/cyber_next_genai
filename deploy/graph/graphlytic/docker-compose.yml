@@ -1,0 +1,41 @@
+# Dashboards: NeoDash + Graphlytic
+# Standalone (repo root): scripts/svc.sh graphlytic
+# Needs running: neo4j (healthy)
+
+name: cyber-next-genai
+
+services:
+  neodash:
+    profiles: ["genai"]
+    image: docker.mobinhost.com/neo4jlabs/neodash:latest
+    container_name: neodash
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5005:5005"
+    networks:
+      - cyber-next-genai-network
+
+  graphlytic:
+    profiles: ["genai"]
+    image: docker.mobinhost.com/demtec/graphlytic:latest
+    container_name: graphlytic
+    restart: unless-stopped
+    environment:
+      NEO4J_CONNECTOR_BOLT: bolt://neo4j:7687
+      NEO4J_CONNECTOR_USERNAME: neo4j
+      NEO4J_CONNECTOR_PASSWORD: ${NEO4J_PASSWORD:-Admin@1234}
+      NEO4J_CONNECTOR_ENCRYPTED: "false"
+    volumes:
+      - graphlytic_data:/usr/share/graphlytic/volume
+    expose:
+      - "8080"
+    networks:
+      - cyber-next-genai-network
+
+networks:
+  cyber-next-genai-network:
+    external: true
+    name: cyber-next-genai-network
+
+volumes:
+  graphlytic_data:

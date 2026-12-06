@@ -1,0 +1,97 @@
+name: Local Config
+version: 1.0.0
+schema: v1
+
+models:
+  # Local models served by the existing Ollama Docker container.
+  # apiBase assumes Continue runs on siem2, or that an SSH tunnel is active.
+  - name: Qwen 2.5 Coder 7B - Local Ollama
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 4096
+      maxTokens: 2048
+      temperature: 0.1
+
+  - name: Llama 3.1 8B - Local Ollama
+    provider: ollama
+    model: llama3.1:8b
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - chat
+      - edit
+      - apply
+    capabilities:
+      - tool_use
+    defaultCompletionOptions:
+      contextLength: 4096
+      maxTokens: 2048
+      temperature: 0.1
+
+  - name: DeepSeek Coder 6.7B - Local Ollama
+    provider: ollama
+    model: deepseek-coder:6.7b
+    apiBase: http://127.0.0.1:11434
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 4096
+      maxTokens: 2048
+      temperature: 0.1
+
+  # Free cloud models served through OpenRouter.
+  - name: NVIDIA Nemotron 3 Ultra - OpenRouter Free
+    provider: openrouter
+    model: nvidia/nemotron-3-ultra-550b-a55b:free
+    apiBase: https://openrouter.ai/api/v1
+    apiKey: ${{ secrets.OPENROUTER_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+    capabilities:
+      - tool_use
+    defaultCompletionOptions:
+      contextLength: 65536
+      maxTokens: 4096
+      temperature: 0.2
+
+  - name: NVIDIA Nemotron 3.5 Super VL - OpenRouter Free
+    provider: openrouter
+    model: nvidia/nemotron-3.5-super-vl:free
+    apiBase: https://openrouter.ai/api/v1
+    apiKey: ${{ secrets.OPENROUTER_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+    capabilities:
+      - tool_use
+      - image_input
+    defaultCompletionOptions:
+      contextLength: 65536
+      maxTokens: 4096
+      temperature: 0.2
+
+  - name: Qwen3 Coder 480B A35B - OpenRouter Free
+    provider: openrouter
+    model: qwen/qwen3-coder:free
+    apiBase: https://openrouter.ai/api/v1
+    apiKey: ${{ secrets.OPENROUTER_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+    capabilities:
+      - tool_use
+    defaultCompletionOptions:
+      contextLength: 65536
+      maxTokens: 4096
+      temperature: 0.2

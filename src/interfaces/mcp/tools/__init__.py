@@ -1,3 +1,3 @@
-from ....cyber_ai import neo4j_transformer
+from . import neo4j_transformer
 
 __all__ = ["neo4j_transformer"]

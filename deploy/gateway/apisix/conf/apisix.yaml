@@ -1,0 +1,95 @@
+upstreams:
+  - id: bifrost
+    type: roundrobin
+    nodes: { "bifrost:8080": 1 }
+    timeout: { connect: 5, send: 300, read: 600 }
+  - id: nemo
+    type: roundrobin
+    nodes: { "nemo-guardrails:8000": 1 }
+    timeout: { connect: 5, send: 300, read: 600 }
+  - id: presidio-analyzer
+    type: roundrobin
+    nodes: { "presidio-analyzer:3000": 1 }
+  - id: presidio-anonymizer
+    type: roundrobin
+    nodes: { "presidio-anonymizer:3000": 1 }
+  # these two services are commented out in docker-compose.yml; routes are ready for when you enable them
+  - id: mcp
+    type: roundrobin
+    nodes: { "mcp:8001": 1 }
+  - id: mcp-cypher
+    type: roundrobin
+    nodes: { "mcp-cypher:8000": 1 }
+
+# Shared auth + rate-limit policy: Keycloak-issued bearer tokens only.
+plugin_configs:
+  - id: oidc-bearer
+    plugins:
+      openid-connect:
+        discovery: http://keycloak:8080/auth/realms/cyber/.well-known/openid-configuration
+        realm: cyber
+        client_id: apisix-gateway
+        client_secret: $ENV://APISIX_OIDC_CLIENT_SECRET
+        bearer_only: true
+        use_jwks: true
+        ssl_verify: false
+      limit-req:
+        rate: 20
+        burst: 40
+        key_type: var
+        key: remote_addr
+        rejected_code: 429
+
+routes:
+  - id: gw-health
+    uri: /gw/health
+    plugins:
+      mocking:
+        response_status: 200
+        content_type: text/plain
+        response_example: "ok"
+
+  # OpenAI-compatible API -> Bifrost.  Model names are "provider/model", e.g. ollama/llama3.1:8b
+  - id: llm
+    uris: ["/v1/*"]
+    upstream_id: bifrost
+    plugin_config_id: oidc-bearer
+
+  # Guarded chat: POST /guardrails/v1/chat/completions  {"config_id": "ollama", "messages": [...]}
+  - id: guardrails
+    uris: ["/guardrails/*"]
+    upstream_id: nemo
+    plugin_config_id: oidc-bearer
+    plugins:
+      proxy-rewrite:
+        regex_uri: ["^/guardrails/(.*)", "/$1"]
+
+  - id: pii-analyze
+    uri: /pii/analyze
+    upstream_id: presidio-analyzer
+    plugin_config_id: oidc-bearer
+    plugins:
+      proxy-rewrite:
+        uri: /analyze
+
+  - id: pii-anonymize
+    uri: /pii/anonymize
+    upstream_id: presidio-anonymizer
+    plugin_config_id: oidc-bearer
+    plugins:
+      proxy-rewrite:
+        uri: /anonymize
+
+  - id: mcp
+    uris: ["/mcp/*"]
+    upstream_id: mcp
+    plugin_config_id: oidc-bearer
+
+  - id: mcp-cypher
+    uris: ["/mcp-cypher/*"]
+    upstream_id: mcp-cypher
+    plugin_config_id: oidc-bearer
+    plugins:
+      proxy-rewrite:
+        regex_uri: ["^/mcp-cypher/(.*)", "/mcp/$1"]
+#END

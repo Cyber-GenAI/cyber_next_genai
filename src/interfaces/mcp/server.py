@@ -1,19 +1,27 @@
-from archives.cyber_mcp_Servers.app import mcp
+"""Entry point of the domain MCP server."""
 
-# Register MCP tools/resources.
-from cyber_ai.mcp.tools import neo4j_transformer  # noqa: F401
+import os
+
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+
+from .app import mcp
+
+# Importing the module registers its tools and resources.
+from .tools import neo4j_transformer  # noqa: F401
 
 
 @mcp.custom_route("/health", methods=["GET"])
-async def health(request):
-    return {"status": "ok"}
+async def health(request: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok"})
 
 
-def main():
+def main() -> None:
     mcp.run(
         transport="streamable-http",
-        host="0.0.0.0",
-        port=8000,
+        host=os.getenv("MCP_HOST", "0.0.0.0"),
+        port=int(os.getenv("MCP_PORT", "8001")),
+        path=os.getenv("MCP_PATH", "/mcp/"),
     )
 
 

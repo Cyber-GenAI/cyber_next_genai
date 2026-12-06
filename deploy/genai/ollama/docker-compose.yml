@@ -1,0 +1,59 @@
+# Ollama (GPU) + optional model puller
+# Standalone (repo root): scripts/svc.sh ollama
+# Needs running: -
+
+name: cyber-next-genai
+
+services:
+  ollama:
+    profiles: ["genai"]
+    image: registry.docker.ir/ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - cyber-next-genai-network
+
+  # One-shot: docker compose --profile genai --profile models up ollama-init
+  ollama-init:
+    profiles: ["genai"]
+    image: registry.docker.ir/ollama/ollama:latest
+    container_name: ollama-init
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_PULL_MODELS: ${OLLAMA_PULL_MODELS:-llama3.1:8b qwen2.5-coder:7b deepseek-coder:6.7b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "for m in $${OLLAMA_PULL_MODELS}; do echo pulling $$m; ollama pull $$m || exit 1; done"
+    networks:
+      - cyber-next-genai-network
+
+networks:
+  cyber-next-genai-network:
+    external: true
+    name: cyber-next-genai-network
+
+volumes:
+  ollama_data:

@@ -1,0 +1,84 @@
+# Apache StreamPipes (NATS, CouchDB, backend, UI)
+# Standalone (repo root): scripts/svc.sh streampipes
+# Needs running: -
+
+name: cyber-next-genai
+
+services:
+  streampipes-nats:
+    profiles: ["genai"]
+    image: registry.docker.ir/nats:2.10
+    container_name: streampipes-nats
+    restart: unless-stopped
+    networks:
+      cyber-next-genai-network:
+        aliases:
+          - nats
+
+  streampipes-couchdb:
+    profiles: ["genai"]
+    image: registry.docker.ir/couchdb:3.3.1
+    container_name: streampipes-couchdb
+    restart: unless-stopped
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: ${STREAMPIPES_COUCHDB_PASSWORD}
+    volumes:
+      - streampipes_couchdb:/opt/couchdb/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:5984/_up || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      cyber-next-genai-network:
+        aliases:
+          - couchdb
+
+  streampipes-backend:
+    profiles: ["genai"]
+    image: docker.mobinhost.com/apachestreampipes/backend:0.98.0
+    container_name: streampipes-backend
+    restart: unless-stopped
+    depends_on:
+      streampipes-couchdb:
+        condition: service_healthy
+      streampipes-nats:
+        condition: service_started
+    environment:
+      SP_PRIORITIZED_PROTOCOL: nats
+      SP_COUCHDB_HOST: streampipes-couchdb
+      SP_COUCHDB_PORT: "5984"
+      SP_COUCHDB_PROTOCOL: http
+      SP_COUCHDB_USER: admin
+      SP_COUCHDB_PASSWORD: ${STREAMPIPES_COUCHDB_PASSWORD}
+      SP_NATS_HOST: streampipes-nats
+      SP_NATS_PORT: "4222"
+    volumes:
+      - streampipes_backend:/root/.streampipes
+    networks:
+      cyber-next-genai-network:
+        aliases:
+          - backend
+
+  streampipes-ui:
+    profiles: ["genai"]
+    image: docker.mobinhost.com/apachestreampipes/ui:0.98.0
+    container_name: streampipes-ui
+    restart: unless-stopped
+    depends_on:
+      - streampipes-backend
+    expose:
+      - "8088"
+    networks:
+      - cyber-next-genai-network
+
+networks:
+  cyber-next-genai-network:
+    external: true
+    name: cyber-next-genai-network
+
+volumes:
+  streampipes_couchdb:
+  streampipes_backend:

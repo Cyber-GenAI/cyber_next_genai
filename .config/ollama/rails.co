@@ -1,0 +1,2 @@
+define subflow presidio mask input
+  $user_message = execute presidio_mask(text=$user_message)

@@ -1,0 +1,29 @@
+# Open WebUI
+# Standalone (repo root): scripts/svc.sh openwebui
+# Needs running: ollama
+
+name: cyber-next-genai
+
+services:
+  open-webui:
+    profiles: ["genai"]
+    image: registry.docker.ir/openwebui/open-webui:latest
+    container_name: open-webui
+    restart: unless-stopped
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-change-me-openssl-rand-hex-32}
+    volumes:
+      - open_webui_data:/app/backend/data
+    expose:
+      - "8080"
+    networks:
+      - cyber-next-genai-network
+
+networks:
+  cyber-next-genai-network:
+    external: true
+    name: cyber-next-genai-network
+
+volumes:
+  open_webui_data:

@@ -1,0 +1,43 @@
+# Microsoft Presidio (analyzer + anonymizer REST)
+# Standalone (repo root): scripts/svc.sh presidio
+# Needs running: -
+
+name: cyber-next-genai
+
+services:
+  presidio-analyzer:
+    profiles: ["genai"]
+    image: ${PRESIDIO_ANALYZER_IMAGE:-mcr.microsoft.com/presidio-analyzer:latest}
+    container_name: presidio-analyzer
+    restart: unless-stopped
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - cyber-next-genai-network
+
+  presidio-anonymizer:
+    profiles: ["security"]
+    image: ${PRESIDIO_ANONYMIZER_IMAGE:-mcr.microsoft.com/presidio-anonymizer:latest}
+    container_name: presidio-anonymizer
+    restart: unless-stopped
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - cyber-next-genai-network
+
+networks:
+  cyber-next-genai-network:
+    external: true
+    name: cyber-next-genai-network

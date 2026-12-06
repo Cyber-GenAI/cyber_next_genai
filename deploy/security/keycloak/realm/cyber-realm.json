@@ -1,0 +1,43 @@
+{
+  "realm": "cyber",
+  "displayName": "Cyber Next GenAI",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "llm-user", "description": "May call the LLM / guardrails / PII APIs" },
+      { "name": "llm-admin", "description": "Administrative access to the gateway" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "apisix-gateway",
+      "name": "APISIX gateway (resource server)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${APISIX_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "cyber-client",
+      "name": "Cyber clients (CLI / web, PKCE)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://${PUBLIC_HOST}/*",
+        "http://${PUBLIC_HOST}:8080/*"
+      ],
+      "webOrigins": ["+"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ]
+}
