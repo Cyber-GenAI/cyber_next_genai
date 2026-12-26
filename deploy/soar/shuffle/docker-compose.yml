@@ -1,6 +1,9 @@
 # Shuffle SOAR (OpenSearch, backend, frontend, orborus)
-# Standalone (repo root): scripts/svc.sh shuffle
-# Needs running: -
+# Path:        deploy/soar/shuffle/docker-compose.yml
+# Full stack:  docker compose --profile genai up -d
+# Standalone:  scripts/svc.sh soar/shuffle --profile genai up -d
+# Public UI:   nginx -> shuffle-frontend:80 (shuffle.<PUBLIC_DOMAIN>)
+# Needs:       external network cyber-next-genai-network
 
 name: cyber-next-genai
 
@@ -21,7 +24,7 @@ services:
       - node.name=shuffle-opensearch
       - node.store.allow_mmap=false
       - discovery.seed_hosts=shuffle-opensearch
-      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${SHUFFLE_OPENSEARCH_PASSWORD:-ShuffleOpenSearch1!}
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${SHUFFLE_OPENSEARCH_PASSWORD:?set SHUFFLE_OPENSEARCH_PASSWORD in .env}
     ulimits:
       memlock:
         soft: -1
@@ -33,26 +36,46 @@ services:
       - shuffle_opensearch_data:/usr/share/opensearch/data:z
     ports:
       - "127.0.0.1:9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ksf -u \"admin:$$OPENSEARCH_INITIAL_ADMIN_PASSWORD\" https://localhost:9200/_cluster/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
     networks:
       - cyber-next-genai-network
 
   shuffle-backend:
     profiles: ["genai"]
-    image: ghcr.io/shuffle/shuffle-backend:latest
+    image: ghcr.io/shuffle/shuffle-backend:${SHUFFLE_VERSION:-latest}
     container_name: shuffle-backend
     hostname: shuffle-backend
     restart: unless-stopped
     depends_on:
-      - shuffle-opensearch
+      shuffle-opensearch:
+        condition: service_healthy
     environment:
       - SHUFFLE_APP_HOTLOAD_FOLDER=/shuffle-apps
       - SHUFFLE_FILE_LOCATION=/shuffle-files
+      # OpenSearch (self-signed certificate)
       - SHUFFLE_OPENSEARCH_URL=https://shuffle-opensearch:9200
       - SHUFFLE_OPENSEARCH_USERNAME=admin
-      - SHUFFLE_OPENSEARCH_PASSWORD=${SHUFFLE_OPENSEARCH_PASSWORD:-ShuffleOpenSearch1!}
-      - SHUFFLE_ENCRYPTION_MODIFIER=${SHUFFLE_ENCRYPTION_MODIFIER:-change-me-long-random}
-      - OUTER_HOSTNAME=${PUBLIC_HOST:-185.130.79.32}
+      - SHUFFLE_OPENSEARCH_PASSWORD=${SHUFFLE_OPENSEARCH_PASSWORD:?set SHUFFLE_OPENSEARCH_PASSWORD in .env}
+      - SHUFFLE_OPENSEARCH_SKIPSSL_VERIFY=true
+      - SHUFFLE_ENCRYPTION_MODIFIER=${SHUFFLE_ENCRYPTION_MODIFIER:?set SHUFFLE_ENCRYPTION_MODIFIER in .env}
+      # First admin user (applied only while the database has no users)
+      - SHUFFLE_DEFAULT_USERNAME=${SHUFFLE_DEFAULT_USERNAME:-}
+      - SHUFFLE_DEFAULT_PASSWORD=${SHUFFLE_DEFAULT_PASSWORD:-}
+      - SHUFFLE_DEFAULT_APIKEY=${SHUFFLE_DEFAULT_APIKEY:-}
+      # Addresses
+      - OUTER_HOSTNAME=${SHUFFLE_OUTER_HOSTNAME:-shuffle-backend}
+      - BASE_URL=http://shuffle-backend:5001
       - BACKEND_PORT=5001
+      - SSO_REDIRECT_URL=${SHUFFLE_PUBLIC_URL:-}
+      - ENVIRONMENT_NAME=Shuffle
+      - ORG_ID=Shuffle
+      - TZ=${TZ:-Asia/Tehran}
+      #- TZ=${TZ:-UTC}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./apps:/shuffle-apps:z
@@ -64,7 +87,7 @@ services:
 
   shuffle-frontend:
     profiles: ["genai"]
-    image: ghcr.io/shuffle/shuffle-frontend:latest
+    image: ghcr.io/shuffle/shuffle-frontend:${SHUFFLE_VERSION:-latest}
     container_name: shuffle-frontend
     hostname: shuffle-frontend
     restart: unless-stopped
@@ -72,6 +95,7 @@ services:
       - shuffle-backend
     environment:
       - BACKEND_HOSTNAME=shuffle-backend
+    # Not published on the host: only nginx reaches it on the shared network
     expose:
       - "80"
     networks:
@@ -79,7 +103,7 @@ services:
 
   shuffle-orborus:
     profiles: ["genai"]
-    image: ghcr.io/shuffle/shuffle-orborus:latest
+    image: ghcr.io/shuffle/shuffle-orborus:${SHUFFLE_VERSION:-latest}
     container_name: shuffle-orborus
     hostname: shuffle-orborus
     restart: unless-stopped
@@ -90,10 +114,18 @@ services:
       - ORG_ID=Shuffle
       - BASE_URL=http://shuffle-backend:5001
       - DOCKER_API_VERSION=1.44
+      - ORBORUS_CONTAINER_NAME=shuffle-orborus
+      - SHUFFLE_APP_SDK_TIMEOUT=300
+      - SHUFFLE_ORBORUS_EXECUTION_CONCURRENCY=${SHUFFLE_ORBORUS_EXECUTION_CONCURRENCY:-5}
       - SHUFFLE_STATS_DISABLED=true
       - SHUFFLE_LOGS_DISABLED=true
-      - SHUFFLE_SWARM_CONFIG=run
-      - SHUFFLE_WORKER_IMAGE=ghcr.io/shuffle/shuffle-worker:latest
+      # "run" = workers as Docker Swarm services (official default); empty = plain containers
+      - SHUFFLE_SWARM_CONFIG=${SHUFFLE_SWARM_CONFIG-run}
+      - SHUFFLE_WORKER_IMAGE=ghcr.io/shuffle/shuffle-worker:${SHUFFLE_VERSION:-latest}
+      - TZ=${TZ:-Asia/Tehran}
+      - SHUFFLE_SKIP_PIPELINES=true
+      #- TZ=${TZ:-UTC}
+
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     security_opt:

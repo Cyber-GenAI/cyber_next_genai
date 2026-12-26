@@ -21,6 +21,7 @@ include:
   - ./deploy/graph/neodash/docker-compose.yml
 
   # AI Guardrails and PII Protection
+  - ./deploy/guardrails/nemo-guardrails/docker-compose.yml
   - ./deploy/guardrails/presidio/docker-compose.yml
 
   # MCP Services
@@ -57,9 +58,9 @@ services:
     volumes:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx/snippets:/etc/nginx/snippets:ro
-    #depends_on:
-      #- mcp
-      #- mcp_cypher
+    depends_on:
+      - mcp
+      - mcp_cypher
     networks:
       - cyber-next-genai-network
 networks:
