@@ -199,3 +199,10 @@ cython_debug/
 deploy/neo4j/data/
 deploy/neo4j/logs/
 node_modules/
+
+# Bifrost runtime SQLite databases (local data, not versioned)
+/deploy/gateway/bifrost/data/data/
+.env
+deploy/nginx/snippets/apisix.htpasswd
+_incoming/
+stack-report.txt

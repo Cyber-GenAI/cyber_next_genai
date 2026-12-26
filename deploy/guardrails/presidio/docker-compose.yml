@@ -22,7 +22,7 @@ services:
       - cyber-next-genai-network
 
   presidio-anonymizer:
-    profiles: ["security"]
+    profiles: ["genai"]
     image: ${PRESIDIO_ANONYMIZER_IMAGE:-mcr.microsoft.com/presidio-anonymizer:latest}
     container_name: presidio-anonymizer
     restart: unless-stopped

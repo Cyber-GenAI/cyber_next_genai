@@ -10,3 +10,15 @@
 *.xlsx filter=lfs diff=lfs merge=lfs -text
 *.xls filter=lfs diff=lfs merge=lfs -text
 *.json filter=lfs diff=lfs merge=lfs -text
+# Exceptions: keep existing tracked files as regular Git blobs
+.data/.csv/sequences_with_group_labels.csv -filter -diff -merge text=auto
+.data/.json/apt_group_techniques.json -filter -diff -merge text=auto
+.data/.json/attack_sequences_transformer_FINAL.json -filter -diff -merge text=auto
+.data/.json/attack_sequences_transformer_v18.1.json -filter -diff -merge text=auto
+.data/.xlsx/enterprise-attack-v19_2.xlsx -filter -diff -merge -text
+.vscode/launch.json -filter -diff -merge text=auto
+.vscode/settings.json -filter -diff -merge text=auto
+deploy/gateway/bifrost/data/config.json -filter -diff -merge text=auto
+deploy/messaging/rabbitmq/definitions.json -filter -diff -merge text=auto
+deploy/security/keycloak/realm/cyber-realm.json -filter -diff -merge text=auto
+src/cyber_attack_chain/.data/threat_group_APT.json -filter -diff -merge text=auto

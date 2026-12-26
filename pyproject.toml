@@ -9,7 +9,7 @@ name = "cyber-attack-chain"
 version = "0.1.0"
 description = "Reconstruct attack chains from Elastic Security alerts and store them in Elasticsearch and Neo4j, ready for graph analysis and graph neural networks."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 license = "MIT"
 
 keywords = [
@@ -47,7 +47,7 @@ dependencies = [
     "typer>=0.18.0",
     "rich>=13.9.0",
     "starlette>=0.37.0",
-    "fastmcp",
+    "fastmcp>=4.2.7,<5",
 ]
 
 
@@ -111,7 +111,6 @@ tqdm = ">=4.66.0"
 # Versions and wheel compatibility must be checked before installation.
 torch = ">=2.2"
 torch-geometric = ">=2.5"
-dgl = ">=2.1.0"
 torch-scatter = "*"
 torch-sparse = ">=0.6.18"
 torch-cluster = ">=1.6.3"

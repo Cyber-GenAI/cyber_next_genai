@@ -34,7 +34,7 @@ services:
 
   # One-shot: docker compose --profile genai --profile models up ollama-init
   ollama-init:
-    profiles: ["genai"]
+    profiles: ["init"]
     image: registry.docker.ir/ollama/ollama:latest
     container_name: ollama-init
     restart: "no"

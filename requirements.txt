@@ -32,7 +32,6 @@ tqdm>=4.66.0
 
 torch>=2.2
 torch-geometric>=2.5
-dgl>=2.1.0
 torch-scatter
 torch-sparse>=0.6.18
 torch-cluster>=1.6.3
