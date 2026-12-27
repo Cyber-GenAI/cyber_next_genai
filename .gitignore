@@ -206,3 +206,6 @@ node_modules/
 deploy/nginx/snippets/apisix.htpasswd
 _incoming/
 stack-report.txt
+
+# Shuffle runtime data
+deploy/soar/shuffle/files/
