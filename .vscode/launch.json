@@ -1,6 +1,10 @@
 {
   // Place at: /opt/cyber_next_genai/.vscode/launch.json
   // Groups in the Run & Debug dropdown: 1-CLI, 2-ML, 3-MCP, 9-Utility
+  //
+  // Variables are loaded from ${workspaceFolder}/.env (envFile).
+  // A key set in "env" OVERRIDES the same key from .env. "env" holds only
+  // debug-specific values (paths, ports, host addresses instead of Docker names).
   "version": "0.2.0",
   "configurations": [
     // ------------------------------------------------------------------
@@ -13,13 +17,16 @@
       "module": "cyber_attack_chain.cli",
       "args": [
         "process",
-        "--from", "${input:timeFrom}",
-        "--to", "${input:timeTo}",
-        "--min-risk", "${input:minRisk}",
-        "--verbose"
+          "--from", "${env:TIME_RANGE_GTE}",
+          "--to", "${env:TIME_RANGE_LTE}",
+          "--min-risk", "${env:MIN_RISK_SCORE}",
+          "--max-chains", "${env:MAX_CHAINS}",
+          "--max-chain-size", "${env:MAX_CHAIN_SIZE}",
+          "--verbose"
       ],
       "python": "${command:python.interpreterPath}",
       "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
       "env": {
         "PYTHONPATH": "${workspaceFolder}/src",
         "PYTHONUNBUFFERED": "1",
@@ -37,6 +44,7 @@
       "args": ["schema", "init", "--verbose"],
       "python": "${command:python.interpreterPath}",
       "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
       "env": {
         "PYTHONPATH": "${workspaceFolder}/src",
         "PYTHONUNBUFFERED": "1",
@@ -58,7 +66,10 @@
       "args": ["--mode", "train"],
       "python": "${command:python.interpreterPath}",
       "cwd": "${workspaceFolder}/graph-ml/HGTConv",
-      "env": { "PYTHONUNBUFFERED": "1" },
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      },
       "console": "integratedTerminal",
       "justMyCode": true,
       "presentation": { "group": "2-ML", "order": 1 }
@@ -71,7 +82,10 @@
       "args": ["--mode", "eval"],
       "python": "${command:python.interpreterPath}",
       "cwd": "${workspaceFolder}/graph-ml/HGTConv",
-      "env": { "PYTHONUNBUFFERED": "1" },
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      },
       "console": "integratedTerminal",
       "justMyCode": true,
       "presentation": { "group": "2-ML", "order": 2 }
@@ -84,7 +98,10 @@
       "args": ["--mode", "infer", "--input_seq", "${input:inferSequence}"],
       "python": "${command:python.interpreterPath}",
       "cwd": "${workspaceFolder}/graph-ml/HGTConv",
-      "env": { "PYTHONUNBUFFERED": "1" },
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      },
       "console": "integratedTerminal",
       "justMyCode": true,
       "presentation": { "group": "2-ML", "order": 3 }
@@ -106,6 +123,7 @@
       "module": "cyber_next_genai.src.interfaces.mcp",
       "python": "${command:python.interpreterPath}",
       "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
       "env": {
         "PYTHONPATH": "${workspaceFolder}/..:${workspaceFolder}/src",
         "PYTHONUNBUFFERED": "1",
@@ -113,9 +131,6 @@
         "MCP_PORT": "18001",
         "MCP_PATH": "/mcp/",
         "NEO4J_URI": "bolt://127.0.0.1:7687",
-        "NEO4J_USERNAME": "neo4j",
-        "NEO4J_PASSWORD": "${input:neo4jPassword}",
-        "NEO4J_DATABASE": "neo4j",
         "MINIO_ENDPOINT": "127.0.0.1:9000",
         "OLLAMA_BASE_URL": "http://127.0.0.1:11434"
         // Redis is not published to the host. To use it locally, publish
@@ -133,13 +148,11 @@
       "module": "cyber_ai.mcp.server",
       "python": "${command:python.interpreterPath}",
       "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
       "env": {
         "PYTHONPATH": "${workspaceFolder}/src",
         "PYTHONUNBUFFERED": "1",
         "NEO4J_URI": "bolt://127.0.0.1:7687",
-        "NEO4J_USERNAME": "neo4j",
-        "NEO4J_PASSWORD": "${input:neo4jPassword}",
-        "NEO4J_DATABASE": "neo4j",
         "NEO4J_NAMESPACE": "mcp.cypher",
         "NEO4J_TRANSPORT": "http",
         "NEO4J_MCP_SERVER_HOST": "127.0.0.1",
@@ -163,7 +176,10 @@
       "program": "${file}",
       "python": "${command:python.interpreterPath}",
       "cwd": "${fileDirname}",
-      "env": { "PYTHONPATH": "${workspaceFolder}/src" },
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/src"
+      },
       "console": "integratedTerminal",
       "justMyCode": true,
       "presentation": { "group": "9-Utility", "order": 1 }
@@ -206,12 +222,6 @@
       "type": "promptString",
       "description": "Comma-separated technique IDs",
       "default": "T1071.001,T1102,T1132.001"
-    },
-    {
-      "id": "neo4jPassword",
-      "type": "promptString",
-      "description": "Neo4j password",
-      "password": true
     }
   ]
 }

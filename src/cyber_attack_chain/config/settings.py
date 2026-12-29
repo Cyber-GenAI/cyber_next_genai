@@ -128,8 +128,8 @@ class Settings(BaseSettings):
     TIME_RANGE_GTE: str = "now-1y"
     TIME_RANGE_LTE: str = "now"
     MIN_RISK_SCORE: int = Field(0, ge=0, le=100)
-    MAX_CHAINS: int = Field(100, ge=1, le=500)
-    MAX_CHAIN_SIZE: int = Field(100, ge=1, le=1000)
+    MAX_CHAINS: int = Field(500, ge=1, le=500)
+    MAX_CHAIN_SIZE: int = Field(16, ge=1, le=16)
 
     # ========== Chain correlation (see correlation/chain_correlator.py) ==========
     CHAIN_HOST_GAP_MINUTES: float = Field(30, gt=0)
